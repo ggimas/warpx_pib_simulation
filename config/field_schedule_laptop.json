@@ -1,0 +1,23 @@
+{
+  "mode": "step",
+  "events": [
+    {
+      "step": 0,
+      "E_scale": 1.0,
+      "B_scale": 1.0,
+      "description": "Baseline crossed E/B"
+    },
+    {
+      "step": 40,
+      "E_scale": 1.6,
+      "B_scale": 0.8,
+      "description": "Increase E, reduce B"
+    },
+    {
+      "step": 80,
+      "E_scale": 0.7,
+      "B_scale": 1.4,
+      "description": "Reduce E, increase B"
+    }
+  ]
+}

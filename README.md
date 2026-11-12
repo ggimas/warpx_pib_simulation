@@ -130,6 +130,14 @@ python scripts/run_sim.py --config config/default_sim.yaml \
   --run-settings control/run_settings.json
 ```
 
+For a faster CPU/laptop example (modest grid/particle count, crossed E/B, short schedule):
+
+```bash
+# in the micromamba env on laptop: tst-warpx-cpu
+python scripts/run_sim.py --config config/laptop_tuned.yaml --auto-compute --no-auto-install
+python scripts/visualize.py --diag outputs/diagnostics --out outputs/figures
+```
+
 Useful options:
 - `--steps N` override max steps
 - `--run-settings PATH` launch-time compute settings (GPU/CPU, backend, device)

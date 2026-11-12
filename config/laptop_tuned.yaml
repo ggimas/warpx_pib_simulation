@@ -1,0 +1,86 @@
+# Laptop-tuned 3D PIC example: smaller/faster run for CPU environments
+# Demonstrates electrons in uniform crossed E/B with runtime-controllable scales.
+
+simulation:
+  title: "tst_WarpX - laptop-tuned crossed E/B example"
+  max_steps: 120
+  compute:
+    use_gpu: false
+    gpu_backend: cuda
+    device_id: 0
+    mpi_ranks: 1
+    omp_threads: 1
+
+domain:
+  ndim: 3
+  # Finite 3D domain [m]
+  xmin: -5.0e-4
+  xmax:  5.0e-4
+  ymin: -5.0e-4
+  ymax:  5.0e-4
+  zmin: -1.0e-3
+  zmax:  1.0e-3
+  # Modest resolution for laptop CPU runs
+  nx: 24
+  ny: 24
+  nz: 48
+  # Field boundaries (PICMI names; mapped by WarpX, e.g. open -> pml)
+  bc_fields_xmin: periodic
+  bc_fields_xmax: periodic
+  bc_fields_ymin: periodic
+  bc_fields_ymax: periodic
+  bc_fields_zmin: open
+  bc_fields_zmax: open
+  # Particle boundaries (periodic required to match periodic field BCs per dimension)
+  bc_particles_xmin: periodic
+  bc_particles_xmax: periodic
+  bc_particles_ymin: periodic
+  bc_particles_ymax: periodic
+  bc_particles_zmin: absorbing
+  bc_particles_zmax: absorbing
+
+solver:
+  type: electromagnetic
+  cfl: 0.99
+
+particles:
+  - name: electrons
+    charge: -1.602176634e-19
+    mass: 9.10938356e-31
+    density: 5.0e14        # m^-3
+    n_macroparticles_per_cell: 1
+    distribution: uniform
+    region:
+      xmin: -2.5e-4
+      xmax:  2.5e-4
+      ymin: -2.5e-4
+      ymax:  2.5e-4
+      zmin: -5.0e-4
+      zmax:  5.0e-4
+    initialize_self_field: false
+
+fields:
+  # Baseline applied fields (scales controlled by schedule/live control)
+  E0:
+    Ex: 0.0
+    Ey: 0.0
+    Ez: 5.0e4            # V/m
+  B0:
+    Bx: 0.0
+    By: 5.0e-3           # T
+    Bz: 0.0
+  E_scale: 1.0
+  B_scale: 1.0
+
+control:
+  enable_live_control: true
+  control_file: control/control.json
+  schedule_file: config/field_schedule_laptop.json
+  update_interval_steps: 1
+  log_csv: outputs/logs/field_control.csv
+
+diagnostics:
+  field_intervals: 20
+  particle_intervals: 60
+  diag_dir: outputs/diagnostics
+  format: default
