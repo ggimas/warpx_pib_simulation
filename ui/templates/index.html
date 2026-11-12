@@ -3,26 +3,34 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>tst_WarpX Field Control</title>
+  <title>tst_WarpX Control & Run</title>
   <style>
     body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; margin: 24px; color: #111; }
-    .container { max-width: 900px; margin: 0 auto; }
+    .container { max-width: 980px; margin: 0 auto; }
     h1 { margin-bottom: 0.2rem; }
     .muted { color: #555; margin-top: 0; }
     .card { border: 1px solid #ddd; border-radius: 8px; padding: 16px; margin: 16px 0; }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
     label { display: block; font-size: 0.9rem; margin-bottom: 4px; }
     input[type="number"], input[type="text"], select { width: 100%; padding: 8px; box-sizing: border-box; }
-    .row { display: flex; gap: 12px; align-items: center; }
+    .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
     button { background: #0b5fff; color: white; border: none; padding: 10px 16px; border-radius: 6px; cursor: pointer; }
     button:hover { background: #084dcc; }
-    pre { background: #f6f8fa; padding: 12px; border-radius: 6px; overflow: auto; }
+    button.secondary { background: #444; }
+    pre { background: #f6f8fa; padding: 12px; border-radius: 6px; overflow: auto; max-height: 320px; }
+    .status { font-weight: 600; }
+    .ok { color: #0a7a2f; }
+    .err { color: #b00020; }
+    .run { color: #0b5fff; }
+    .figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+    .figs img { width: 100%; border: 1px solid #ddd; border-radius: 6px; background: #fff; }
+    .small { font-size: 0.9rem; }
   </style>
 </head>
 <body>
   <div class="container">
-    <h1>tst_WarpX — Control &amp; Launch Settings</h1>
-    <p class="muted">Live field control writes to <code>{{ control_path }}</code> (read during simulation). Compute/launch settings write to <code>{{ run_settings_path }}</code> (applied when starting a new simulation).</p>
+    <h1>tst_WarpX — Control, Run &amp; Visualize</h1>
+    <p class="muted">Live field control writes to <code>{{ control_path }}</code>. Compute/launch settings write to <code>{{ run_settings_path }}</code>. Runs execute in this machine's environment.</p>
 
     <form method="post" action="/update">
       <div class="card">
@@ -99,10 +107,56 @@
       </div>
 
       <div class="row">
-        <button type="submit">Apply / Save</button>
+        <button type="submit">Apply / Save Settings</button>
         <a href="/">Refresh</a>
       </div>
     </form>
+
+    <div class="card">
+      <h2>Run simulation (and visualize)</h2>
+      <p class="muted small">Starts <code>scripts/run_sim.py</code> in the background using the UI/server Python environment, then optionally runs <code>scripts/visualize.py</code> after completion. Save launch/live settings above first if needed.</p>
+      <form method="post" action="/run">
+        <div class="grid">
+          <div>
+            <label for="config_path">Simulation config</label>
+            <input id="config_path" name="config_path" type="text" value="config/laptop_tuned.yaml" />
+          </div>
+          <div>
+            <label for="schedule_path">Schedule override (optional)</label>
+            <input id="schedule_path" name="schedule_path" type="text" value="" placeholder="e.g. config/field_schedule_laptop.json" />
+          </div>
+          <div>
+            <label for="figures_dir">Figures output dir</label>
+            <input id="figures_dir" name="figures_dir" type="text" value="outputs/figures" />
+          </div>
+        </div>
+        <div class="row" style="margin-top:12px;">
+          <label><input type="checkbox" name="auto_compute" checked /> Auto-compute (adapt to local hardware)</label>
+          <label><input type="checkbox" name="no_auto_install" checked /> No auto-install deps</label>
+          <label><input type="checkbox" name="visualize_after" checked /> Visualize after completion</label>
+        </div>
+        <input type="hidden" name="control_path_run" value="{{ control_path }}" />
+        <input type="hidden" name="run_settings_path_run" value="{{ run_settings_path }}" />
+        <div class="row" style="margin-top:12px;">
+          <button type="submit">Start Simulation Run</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card" id="job-card">
+      <h2>Run status</h2>
+      <div id="job-status" class="status">Loading...</div>
+      <p class="muted small" id="job-meta"></p>
+      <h3>Recent output (log tail)</h3>
+      <pre id="job-log"></pre>
+      <p class="muted small">Full logs: <code>outputs/logs/ui_run_*.log</code></p>
+    </div>
+
+    <div class="card">
+      <h2>Generated figures</h2>
+      <p class="muted small">Shows PNG files from <code>outputs/figures/</code> (refreshes periodically).</p>
+      <div id="figs" class="figs"></div>
+    </div>
 
     <div class="card">
       <h2>Current run settings (launch-time)</h2>
@@ -116,5 +170,49 @@
       <p class="muted">Last updated: {{ ctrl.get('updated_at', 'n/a') }}</p>
     </div>
   </div>
+
+<script>
+async function refreshStatus() {
+  try {
+    const r = await fetch('/status');
+    const j = await r.json();
+    const st = j.status || 'idle';
+    const el = document.getElementById('job-status');
+    el.textContent = st.toUpperCase() + (j.phase ? ' — ' + j.phase : '');
+    el.className = 'status ' + (st === 'success' ? 'ok' : st === 'error' ? 'err' : st === 'running' ? 'run' : '');
+    const meta = [];
+    if (j.config) meta.push('config: ' + j.config);
+    if (j.diag_dir) meta.push('diagnostics: ' + j.diag_dir);
+    if (j.figures_dir) meta.push('figures: ' + j.figures_dir);
+    if (j.started_at) meta.push('started: ' + j.started_at);
+    if (j.finished_at) meta.push('finished: ' + j.finished_at);
+    if (j.returncode !== null && j.returncode !== undefined) meta.push('exit: ' + j.returncode);
+    if (j.error) meta.push('error: ' + j.error);
+    if (j.log_file) meta.push('log: ' + j.log_file);
+    document.getElementById('job-meta').textContent = meta.join(' | ');
+    document.getElementById('job-log').textContent = j.log_tail || '(no output yet)';
+  } catch (e) {}
+}
+async function refreshFigures() {
+  try {
+    const r = await fetch('/figures');
+    const j = await r.json();
+    const figs = j.figures || [];
+    const el = document.getElementById('figs');
+    if (!figs.length) {
+      el.innerHTML = '<p class="muted small">No figures found in <code>outputs/figures/</code> yet. Run with "Visualize after completion" enabled.</p>';
+      return;
+    }
+    el.innerHTML = figs.map(f => {
+      const url = '/figure/' + encodeURIComponent(f.name);
+      return `<div><a href="${url}" target="_blank"><img src="${url}" alt="${f.name}"></a><div class="small"><code>${f.name}</code></div></div>`;
+    }).join('');
+  } catch (e) {}
+}
+refreshStatus();
+refreshFigures();
+setInterval(refreshStatus, 3000);
+setInterval(refreshFigures, 5000);
+</script>
 </body>
 </html>
