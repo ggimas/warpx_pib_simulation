@@ -122,13 +122,20 @@ def check_pywarpx() -> Tuple[bool, str]:
     return False, "not found"
 
 
-def pip_install(packages: List[str]) -> bool:
+def pip_install(packages: List[str]) -> Tuple[bool, str]:
     if not packages:
-        return True
+        return True, "nothing to install"
     cmd = [sys.executable, "-m", "pip", "install", *packages]
     print("+", " ".join(cmd))
-    res = subprocess.run(cmd)
-    return res.returncode == 0
+    res = subprocess.run(cmd, capture_output=True, text=True)
+    out = (res.stdout or "") + (res.stderr or "")
+    if res.returncode == 0:
+        return True, "ok"
+    # Provide a concise hint for common managed-environment failures
+    if "externally-managed-environment" in out or "externally managed" in out:
+        return False, "pip install blocked by externally-managed Python environment (PEP 668). Use a virtualenv/conda env or install system packages."
+    tail = "\n".join(out.strip().splitlines()[-6:]) if out.strip() else "pip install failed"
+    return False, tail
 
 
 def conda_cmd() -> Optional[List[str]]:
@@ -212,10 +219,12 @@ def preflight(
             missing.append(pip_name)
 
     if missing and install_missing:
-        ok = pip_install(missing)
-        report.actions.append({"pip_install": missing, "ok": ok})
+        ok, info = pip_install(missing)
+        report.actions.append({"pip_install": missing, "ok": ok, "info": info})
         for pip_name, import_name, required in PIP_DEPS:
             report.pip[pip_name]["present"] = module_available(import_name)
+        if not ok:
+            report.warnings.append(f"Could not auto-install Python packages ({info}).")
     elif missing:
         report.warnings.append(f"Missing Python packages: {missing}. Run with install enabled or scripts/setup_env.py --install")
 
