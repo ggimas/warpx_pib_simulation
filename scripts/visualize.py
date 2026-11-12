@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import glob
 import os
+import re
 import sys
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
@@ -40,6 +41,14 @@ def parse_args() -> argparse.Namespace:
     return p.parse_args()
 
 
+def _dataset_sort_key(path: str):
+    name = os.path.basename(path.rstrip("/"))
+    nums = re.findall(r"(\d+)", name)
+    step = int(nums[-1]) if nums else -1
+    is_old = 1 if ".old" in name else 0
+    return (step, -is_old, name)
+
+
 def find_datasets(diag: str, prefix: str):
     p = Path(diag)
     candidates = []
@@ -56,18 +65,20 @@ def find_datasets(diag: str, prefix: str):
             candidates.extend(glob.glob(pat, recursive=True))
     else:
         candidates.extend(glob.glob(diag, recursive=True))
+    # prefer files/dirs that look like datasets (ignore .old backups)
     uniq = []
     seen = set()
     for c in sorted(candidates):
         if c in seen:
             continue
         seen.add(c)
-        base = os.path.basename(c)
+        base = os.path.basename(c.rstrip("/"))
+        if ".old" in base:
+            continue
         if base.endswith(".h5") or base.endswith(".bp") or "openpmd" in c.lower() or base.startswith(prefix):
             uniq.append(c)
+    uniq.sort(key=_dataset_sort_key)
     return uniq
-
-
 def try_load_with_yt(dataset: str):
     try:
         import yt  # type: ignore
