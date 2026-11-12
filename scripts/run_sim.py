@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Entry point to configure and run the tst_WarpX simulation."""
+"""Entry point to configure and run the tst_WarpX simulation.
+
+Performs runtime environment checks and adapts compute settings to the local
+machine (e.g. CPU laptop vs NVIDIA GPU desktop). Missing Python dependencies can
+be installed automatically as needed.
+"""
 
 from __future__ import annotations
 
@@ -15,6 +20,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from sim.config import load_config
 from sim.picmi_sim import build_field_controller, build_simulation, run_simulation
+from sim.runtime_env import preflight
 
 
 def parse_args() -> argparse.Namespace:
@@ -24,10 +30,16 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--control", default=None, help="Override live control JSON path")
     p.add_argument("--run-settings", default="control/run_settings.json", help="Path to launch-time run settings JSON (GPU/compute)")
     p.add_argument("--steps", type=int, default=None, help="Override max simulation steps")
-    p.add_argument("--gpu", action="store_true", help="Request GPU acceleration for this run (overrides run settings)")
-    p.add_argument("--cpu", action="store_true", help="Force CPU for this run (overrides run settings)")
+    p.add_argument("--gpu", action="store_true", help="Request GPU acceleration for this run")
+    p.add_argument("--cpu", action="store_true", help="Force CPU for this run")
+    p.add_argument("--auto-compute", action="store_true", default=False, help="Adapt compute (GPU/CPU) to detected local hardware when not explicitly forced")
+    p.add_argument("--auto-setup", dest="auto_setup", action="store_true", default=True, help="Run runtime environment preflight before launching (default)")
+    p.add_argument("--no-auto-setup", dest="auto_setup", action="store_false", help="Skip runtime environment preflight")
+    p.add_argument("--auto-install", dest="auto_install", action="store_true", default=True, help="Install missing Python dependencies as needed during preflight (default)")
+    p.add_argument("--no-auto-install", dest="auto_install", action="store_false", help="Do not install dependencies during preflight")
     p.add_argument("--dry-run", action="store_true", help="Validate and print setup without running WarpX")
     p.add_argument("--print-config", action="store_true", help="Print merged config JSON")
+    p.add_argument("--print-env", action="store_true", help="Print runtime environment report JSON")
     return p.parse_args()
 
 
@@ -75,6 +87,31 @@ def main() -> int:
     run_settings = _load_run_settings(args.run_settings)
     _apply_compute_settings(cfg, run_settings, force_gpu=bool(args.gpu), force_cpu=bool(args.cpu))
 
+    env_report = None
+    if args.auto_setup:
+        requested = cfg.get("simulation", {}).get("compute", {})
+        # If auto-compute, let preflight suggest based on hardware unless explicitly forced
+        req_for_detect = dict(requested)
+        if args.auto_compute and not args.gpu and not args.cpu:
+            req_for_detect["use_gpu"] = None  # auto
+        env_report = preflight(
+            install_missing=bool(args.auto_install),
+            ensure_warpx=not bool(args.dry_run),
+            requested_compute=req_for_detect,
+        )
+        if args.auto_compute and not args.gpu and not args.cpu:
+            suggestion = env_report.compute_suggestion or {}
+            compute = cfg.setdefault("simulation", {}).setdefault("compute", {})
+            compute["use_gpu"] = bool(suggestion.get("use_gpu", compute.get("use_gpu", False)))
+            compute["gpu_backend"] = suggestion.get("gpu_backend", compute.get("gpu_backend", "cuda"))
+            compute["device_id"] = suggestion.get("device_id", compute.get("device_id", 0))
+            compute["auto_reason"] = suggestion.get("reason", "")
+        for w in (env_report.warnings or []):
+            print(f"[env] warning: {w}", file=sys.stderr)
+
+    if args.print_env and env_report is not None:
+        print(json.dumps(env_report.to_dict(), indent=2))
+
     if args.print_config:
         print(json.dumps(cfg, indent=2))
 
@@ -90,8 +127,11 @@ def main() -> int:
         print(f"  cells: nx={d.get('nx')} ny={d.get('ny')} nz={d.get('nz')}")
         print(f"  solver: {cfg.get('solver', {}).get('type')}")
         print(f"  species: {[p.get('name') for p in cfg.get('particles', [])]}")
-        print(f"  compute: use_gpu={compute.get('use_gpu')} backend={compute.get('gpu_backend')} device_id={compute.get('device_id')} hint={compute.get('gpu_name_hint','')}")
+        print(f"  compute: use_gpu={compute.get('use_gpu')} backend={compute.get('gpu_backend')} device_id={compute.get('device_id')} hint={compute.get('gpu_name_hint','')} reason={compute.get('auto_reason','')}")
         print(f"  run_settings: {args.run_settings}")
+        if env_report is not None:
+            g = env_report.gpu or {}
+            print(f"  detected_gpus: nvidia={len(g.get('nvidia', []))} amd_rocm={len(g.get('amd', []))} preferred={g.get('preferred')}")
         print(f"  schedule: {controller.schedule_file} (events={len(controller._schedule.get('events', []))})")
         print(f"  control: {controller.control_file} (live={'on' if controller.enable_live_control else 'off'})")
         print(f"  diagnostics: {cfg.get('diagnostics', {}).get('diag_dir')}")

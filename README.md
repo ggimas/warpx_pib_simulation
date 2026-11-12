@@ -65,9 +65,29 @@ It provides:
 
 ## Setup
 
-### 1. Environment setup (recommended first step)
+### Runtime-adaptive setup (multi-machine)
 
-Run the setup script to check dependencies. It **skips anything already satisfied** and installs missing items when possible.
+The simulator may run on different machines (e.g. a laptop with CPU/older AMD GPU, or a desktop with NVIDIA RTX 3060). **`scripts/run_sim.py` performs a runtime environment preflight by default**:
+
+- Checks local dependencies and detected hardware (e.g. NVIDIA CUDA GPUs).
+- **Installs missing Python dependencies as needed** (pip) unless disabled.
+- Can **adapt compute settings to the local machine** with `--auto-compute` (or via explicit `--gpu`/`--cpu` / run settings).
+- Skips work for requirements that are already met.
+
+Examples:
+```bash
+# Check/adapt and dry-run on this machine (no installs attempted)
+python scripts/run_sim.py --dry-run --auto-compute --no-auto-install
+
+# Normal run: preflight + install missing pip deps as needed + adapt compute
+python scripts/run_sim.py --auto-compute
+```
+
+Flags: `--no-auto-setup`, `--no-auto-install`, `--auto-compute`, `--gpu`, `--cpu`, `--print-env`.
+
+### 1. Manual/initial environment setup (optional)
+
+You can also run the standalone setup script to check dependencies. It **skips anything already satisfied** and installs missing items when possible.
 
 ```bash
 # Check environment
