@@ -178,10 +178,25 @@ def build_simulation(cfg: Dict[str, Any], controller: Optional[FieldController] 
                 ],
             ),
         )
-        layout = picmi.PseudoRandomLayout(
-            n_macroparticles=int(p.get("nparticles", 10000)),
-            seed=int(p.get("seed", 42)),
-        )
+        layout_kwargs = {}
+        if "n_macroparticles_per_cell" in p:
+            layout_kwargs["n_macroparticles_per_cell"] = int(p.get("n_macroparticles_per_cell", 1))
+        elif "nparticles" in p or "n_macroparticles" in p:
+            n = int(p.get("nparticles", p.get("n_macroparticles", 10000)))
+            # Newer WarpX/PICMI versions may require n_macroparticles_per_cell for some layouts
+            layout_kwargs["n_macroparticles"] = n
+        else:
+            layout_kwargs["n_macroparticles_per_cell"] = 1
+        if "seed" in p:
+            layout_kwargs["seed"] = int(p["seed"])
+        try:
+            layout = picmi.PseudoRandomLayout(**layout_kwargs)
+        except Exception:
+            # Fallback for versions requiring per-cell specification
+            layout_kwargs.pop("n_macroparticles", None)
+            layout_kwargs.pop("seed", None)
+            layout_kwargs.setdefault("n_macroparticles_per_cell", int(p.get("n_macroparticles_per_cell", 1)))
+            layout = picmi.PseudoRandomLayout(**layout_kwargs)
         sim.add_species(
             species,
             layout=layout,
