@@ -130,9 +130,9 @@ def build_simulation(cfg: Dict[str, Any], controller: Optional[FieldController] 
         sim_kwargs.pop("warpx_amrex_the_arena_is_managed", None)
         sim = picmi.Simulation(**sim_kwargs)
 
-    # --- Applied fields (baseline) ----------------------------------------
-    # Baseline amplitudes; runtime scaling is handled by the controller via
-    # callbacks/hooks. ConstantAppliedField is used as a simple starting point.
+    # --- Applied fields (baseline + runtime-controllable params) ----------
+    # Prefer AnalyticAppliedField with scale parameters so runtime control can
+    # attempt to update parser constants / applied-field state (version-dependent).
     E0 = fields_cfg.get("E0", {}) or {}
     B0 = fields_cfg.get("B0", {}) or {}
     E_scale0 = float(fields_cfg.get("E_scale", 1.0))
@@ -140,19 +140,36 @@ def build_simulation(cfg: Dict[str, Any], controller: Optional[FieldController] 
 
     applied = None
     try:
-        applied = picmi.ConstantAppliedField(
-            Ex=float(E0.get("Ex", 0.0)) * E_scale0,
-            Ey=float(E0.get("Ey", 0.0)) * E_scale0,
-            Ez=float(E0.get("Ez", 0.0)) * E_scale0,
-            Bx=float(B0.get("Bx", 0.0)) * B_scale0,
-            By=float(B0.get("By", 0.0)) * B_scale0,
-            Bz=float(B0.get("Bz", 0.0)) * B_scale0,
+        applied = picmi.AnalyticAppliedField(
+            Ex_expression="tst_E_scale * tst_Ex0",
+            Ey_expression="tst_E_scale * tst_Ey0",
+            Ez_expression="tst_E_scale * tst_Ez0",
+            Bx_expression="tst_B_scale * tst_Bx0",
+            By_expression="tst_B_scale * tst_By0",
+            Bz_expression="tst_B_scale * tst_Bz0",
+            tst_E_scale=E_scale0,
+            tst_B_scale=B_scale0,
+            tst_Ex0=float(E0.get("Ex", 0.0)),
+            tst_Ey0=float(E0.get("Ey", 0.0)),
+            tst_Ez0=float(E0.get("Ez", 0.0)),
+            tst_Bx0=float(B0.get("Bx", 0.0)),
+            tst_By0=float(B0.get("By", 0.0)),
+            tst_Bz0=float(B0.get("Bz", 0.0)),
         )
         sim.add_applied_field(applied)
     except Exception:
-        # Fallback: some setups prefer Analytic/other applied field types.
-        # The controller can still log intended scales; adapt as needed.
-        applied = None
+        try:
+            applied = picmi.ConstantAppliedField(
+                Ex=float(E0.get("Ex", 0.0)) * E_scale0,
+                Ey=float(E0.get("Ey", 0.0)) * E_scale0,
+                Ez=float(E0.get("Ez", 0.0)) * E_scale0,
+                Bx=float(B0.get("Bx", 0.0)) * B_scale0,
+                By=float(B0.get("By", 0.0)) * B_scale0,
+                Bz=float(B0.get("Bz", 0.0)) * B_scale0,
+            )
+            sim.add_applied_field(applied)
+        except Exception:
+            applied = None
 
     # --- Particles --------------------------------------------------------
     for p in (cfg.get("particles", []) or []):

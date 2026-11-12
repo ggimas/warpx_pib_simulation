@@ -1,0 +1,8 @@
+{
+  "mode": "step",
+  "events": [
+    {"step": 0,  "E_scale": 1.0, "B_scale": 1.0, "description": "baseline"},
+    {"step": 15, "E_scale": 1.8, "B_scale": 0.7, "description": "schedule: boost E, reduce B"},
+    {"step": 30, "E_scale": 0.6, "B_scale": 1.4, "description": "schedule: reduce E, boost B"}
+  ]
+}

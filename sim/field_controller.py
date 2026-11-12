@@ -207,18 +207,46 @@ class FieldController:
         return eff
 
     def _apply_to_sim(self, sim: Any, eff: EffectiveFields) -> None:
-        """Installation-specific application hook (no-op by default).
+        """Best-effort runtime application hook.
 
-        Override in your environment if you need direct field updates. For many
-        setups, external/applied fields are easiest to control by defining them
-        through expressions or by filling *_fp_external MultiFabs in the
-        `loadExternalFields` callback.
+        Attempts to update known controllable parameters for applied/external
+        field implementations (e.g. AnalyticAppliedField expressions referencing
+        `tst_E_scale`/`tst_B_scale` in parser constants). Actual effect depends
+        on the installed WarpX/PICMI build and when/how fields are evaluated.
         """
-        # Example placeholder for extension-backed approach:
-        # ext = getattr(sim, "extension", None)
-        # if ext is not None and hasattr(ext, "warpx"):
-        #     ...
-        _ = (sim, eff)
+        # Try to update parser constants used by analytic applied-field expressions.
+        for modname in ("pywarpx", "pywarpx.my_constants"):
+            try:
+                mod = __import__(modname, fromlist=["*"])
+                target = getattr(mod, "my_constants", mod)
+                if hasattr(target, "tst_E_scale") or modname.endswith("my_constants"):
+                    setattr(target, "tst_E_scale", float(eff.E_scale))
+                    setattr(target, "tst_B_scale", float(eff.B_scale))
+            except Exception:
+                pass
+        try:
+            from pywarpx import my_constants  # type: ignore
+            my_constants.tst_E_scale = float(eff.E_scale)
+            my_constants.tst_B_scale = float(eff.B_scale)
+        except Exception:
+            pass
+
+        # Best-effort: update stored applied-field object parameters if present.
+        try:
+            applied = getattr(sim, "applied_fields", None) or []
+            if applied:
+                af = applied[0]
+                ud = getattr(af, "user_defined_kw", None)
+                if isinstance(ud, dict):
+                    ud["tst_E_scale"] = float(eff.E_scale)
+                    ud["tst_B_scale"] = float(eff.B_scale)
+                for k, v in (("tst_E_scale", eff.E_scale), ("tst_B_scale", eff.B_scale)):
+                    try:
+                        setattr(af, k, float(v))
+                    except Exception:
+                        pass
+        except Exception:
+            pass
 
     @property
     def last_effective(self) -> Optional[EffectiveFields]:
