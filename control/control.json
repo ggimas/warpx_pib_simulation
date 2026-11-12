@@ -1,0 +1,16 @@
+{
+  "enabled": true,
+  "source": "ui",
+  "updated_at": null,
+  "E_scale": 1.0,
+  "B_scale": 1.0,
+  "components": {
+    "Ex": 1.0,
+    "Ey": 1.0,
+    "Ez": 1.0,
+    "Bx": 1.0,
+    "By": 1.0,
+    "Bz": 1.0
+  },
+  "notes": "Edit this file or use ui/app.py while the simulation is running to change field intensity live."
+}

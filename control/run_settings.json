@@ -1,0 +1,13 @@
+{
+  "compute": {
+    "use_gpu": false,
+    "gpu_backend": "cuda",
+    "device_id": 0,
+    "gpu_name_hint": "NVIDIA GeForce RTX 3060",
+    "mpi_ranks": 1,
+    "omp_threads": 1
+  },
+  "notes": "Launch-time compute settings. GPU requires a WarpX/pywarpx build with CUDA (or selected backend) support.",
+  "updated_at": null,
+  "source": "ui"
+}

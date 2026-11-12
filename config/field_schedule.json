@@ -1,0 +1,29 @@
+{
+  "mode": "step",
+  "events": [
+    {
+      "step": 0,
+      "E_scale": 1.0,
+      "B_scale": 1.0,
+      "description": "Initial fields"
+    },
+    {
+      "step": 100,
+      "E_scale": 1.5,
+      "B_scale": 0.8,
+      "description": "Ramp E up, B down"
+    },
+    {
+      "step": 250,
+      "E_scale": 0.6,
+      "B_scale": 1.3,
+      "description": "Opposing configuration"
+    },
+    {
+      "step": 400,
+      "E_scale": 1.0,
+      "B_scale": 1.0,
+      "description": "Return to baseline"
+    }
+  ]
+}

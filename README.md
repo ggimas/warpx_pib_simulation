@@ -1,0 +1,169 @@
+# tst_WarpX — WarpX Charged-Particle Simulation
+
+This project is a learning and prototyping workspace for building a 3D
+particle-in-cell (PIC) simulation with the [WarpX](https://ecp-warpx.github.io/)
+framework.
+
+It provides:
+
+- A **3D finite-domain** PICMI simulation (`sim/picmi_sim.py`) with charged
+  particle species, self-consistent fields, and configurable applied electric and
+  magnetic fields.
+- **Runtime field control** via a JSON schedule file and/or a live control file
+  that can be edited by hand or through a small web UI.
+- **Result recording** to disk using WarpX diagnostics (openPMD/plotfiles) and
+  lightweight CSV logs of field-intensity settings.
+- **Post-processing visualizations** of aggregate field intensity, including
+  line profiles and quiver/vector-slice plots (`scripts/visualize.py`).
+
+> **Environment note:** WarpX / `pywarpx` is not installed in the environment
+> where this scaffold was created. The code is structured to run once WarpX is
+> available (see [Setup](#setup)).
+
+## Project layout
+
+```
+.
+├── config/
+│   ├── default_sim.yaml       # Default simulation parameters
+│   └── field_schedule.json    # Example time-based field schedule
+├── control/
+│   └── control.json           # Live UI/manual control overrides
+├── docs/
+│   └── DESIGN.md              # Design notes and architecture
+├── scripts/
+│   ├── run_sim.py             # Main entry point
+│   └── visualize.py           # Post-processing / visualization
+├── sim/
+│   ├── __init__.py
+│   ├── config.py              # Config loading and validation
+│   ├── field_controller.py    # Schedule + live-control field management
+│   └── picmi_sim.py           # PICMI simulation definition
+├── ui/
+│   ├── app.py                 # Flask control UI
+│   └── templates/index.html   # UI page
+├── outputs/
+│   ├── diagnostics/           # WarpX diagnostic output (generated)
+│   ├── figures/               # Visualization images (generated)
+│   └── logs/                  # Control/field logs (generated)
+└── requirements.txt
+```
+
+## Requirements
+
+### Core simulation
+- Python 3.10+
+- [WarpX](https://warpx.readthedocs.io/en/latest/install/users.html) with Python
+  bindings (`pywarpx`) and PICMI support
+- `numpy`
+
+### UI and visualization (optional but recommended)
+- `flask` (web control UI)
+- `pyyaml` (config loading)
+- `matplotlib` (visualization)
+- `openpmd-api` and/or `yt` (reading WarpX/openPMD or plotfile diagnostics)
+
+## Setup
+
+### 1. Install WarpX (recommended: conda-forge)
+
+```bash
+conda create -n warpx -c conda-forge warpx pywarpx openpmd-api yt matplotlib flask pyyaml numpy
+conda activate warpx
+```
+
+Alternatively, build WarpX from source with `-DWarpX_PYTHON=ON` following the
+[official instructions](https://warpx.readthedocs.io/en/latest/install/cmake.html).
+
+### 2. Install Python helpers (if not using conda)
+
+```bash
+pip install -r requirements.txt
+```
+
+Note: `pywarpx`/`warpx` must still be installed separately via conda or a
+source build.
+
+## Running the simulation
+
+```bash
+python scripts/run_sim.py --config config/default_sim.yaml \
+  --schedule config/field_schedule.json \
+  --control control/control.json \
+  --run-settings control/run_settings.json
+```
+
+Useful options:
+- `--steps N` override max steps
+- `--run-settings PATH` launch-time compute settings (GPU/CPU, backend, device)
+- `--gpu` / `--cpu` force GPU or CPU for this run
+- `--dry-run` validate configuration and print the planned setup without
+  importing/starting WarpX
+
+Outputs are written under `outputs/`:
+- `outputs/diagnostics/` — WarpX field/particle diagnostics
+- `outputs/logs/field_control.csv` — applied field intensities over time
+
+## Control UI
+
+In a separate terminal:
+
+```bash
+python ui/app.py --control control/control.json --run-settings control/run_settings.json --host 127.0.0.1 --port 5000
+```
+
+Open `http://127.0.0.1:5000`.
+
+- **Live field control (runtime):** adjust electric/magnetic intensity scales. The UI writes `control/control.json`; the simulation reads it from callbacks and applies new intensities while running.
+- **Compute / launch settings (start-time):** optionally enable GPU acceleration (e.g. NVIDIA RTX 3060, CUDA), set device/backend hints. The UI writes `control/run_settings.json`; `scripts/run_sim.py` reads this file at launch (`--run-settings`, default) and applies it. GPU mode requires a WarpX/`pywarpx` build with the selected backend support and cannot be switched mid-run.
+
+## Scheduled field changes
+
+`config/field_schedule.json` defines time/step-based field intensity values.
+Example:
+
+```json
+{
+  "mode": "step",
+  "events": [
+    {"step": 0,   "E_scale": 1.0, "B_scale": 1.0},
+    {"step": 200, "E_scale": 1.5, "B_scale": 0.8},
+    {"step": 500, "E_scale": 0.5, "B_scale": 1.2}
+  ]
+}
+```
+
+`scripts/run_sim.py` merges schedule and live-control sources (live control
+takes precedence when enabled).
+
+## Visualization
+
+After a run produces diagnostics:
+
+```bash
+python scripts/visualize.py --diag outputs/diagnostics/diag1 --out outputs/figures
+```
+
+Generates multiple aggregate field-intensity views, for example:
+- **Line profiles** of |E| and |B| along domain axes/centerlines
+- **2D slice heatmaps** of field magnitude
+- **Quiver plots** of field vectors on a slice (E and B)
+
+The exact plots depend on available diagnostic data and installed readers
+(`openpmd-api`/`yt`/plotfile access).
+
+## Design
+
+See [docs/DESIGN.md](docs/DESIGN.md) for simulation choices (domain, species,
+solver, field-control mechanism, diagnostics, and visualization strategy).
+
+## Status / limitations
+
+- This is a **familiarization scaffold**: the PICMI setup and control flow are
+  implemented, but runtime behavior should be validated against the installed
+  WarpX version (PICMI API details can vary across releases).
+- Particle-particle interaction is represented in the standard PIC sense via
+  self-consistent fields; explicit binary-collision modules can be added if
+  required by the physical scenario.
+- The UI is intentionally minimal (file-based control) to avoid coupling the
+  simulation process to a web server.

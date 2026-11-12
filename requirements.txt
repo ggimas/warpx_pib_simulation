@@ -1,0 +1,15 @@
+# Core
+numpy>=1.24
+pyyaml>=6.0
+
+# WarpX Python bindings (install via conda-forge or source build, not always pip-installable)
+# pywarpx
+
+# UI
+flask>=3.0
+
+# Visualization / analysis
+matplotlib>=3.7
+# Optional readers for WarpX diagnostics (install as needed):
+# openpmd-api
+# yt
