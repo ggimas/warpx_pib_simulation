@@ -65,24 +65,41 @@ It provides:
 
 ## Setup
 
-### 1. Install WarpX (recommended: conda-forge)
+### 1. Environment setup (recommended first step)
+
+Run the setup script to check dependencies. It **skips anything already satisfied** and installs missing items when possible.
+
+```bash
+# Check environment
+python scripts/setup_env.py
+
+# Install missing dependencies where possible (pip packages; attempts conda/mamba for WarpX if available)
+python scripts/setup_env.py --install
+```
+
+- Installs missing Python packages from `requirements.txt` via `pip` when `--install` is provided.
+- Checks for `pywarpx` (WarpX). If missing and a conda/mamba/micromamba environment/tool is available, `--install` can attempt to install it; otherwise it prints manual instructions.
+- Safe to re-run at any time.
+
+### 2. Install WarpX manually (if needed)
+
+If `pywarpx` is not available and automatic install is not possible:
 
 ```bash
 conda create -n warpx -c conda-forge warpx pywarpx openpmd-api yt matplotlib flask pyyaml numpy
 conda activate warpx
 ```
 
-Alternatively, build WarpX from source with `-DWarpX_PYTHON=ON` following the
-[official instructions](https://warpx.readthedocs.io/en/latest/install/cmake.html).
+Or build WarpX from source with `-DWarpX_PYTHON=ON` following the
+[official instructions](https://warpx.readthedocs.io/en/latest/install/cmake.html). For GPU (e.g. NVIDIA RTX 3060), use a CUDA-enabled WarpX build.
 
-### 2. Install Python helpers (if not using conda)
+### 3. Install Python helpers only (alternative)
 
 ```bash
 pip install -r requirements.txt
 ```
 
-Note: `pywarpx`/`warpx` must still be installed separately via conda or a
-source build.
+Note: `pywarpx`/`warpx` must still be installed separately via conda or a source build.
 
 ## Running the simulation
 
