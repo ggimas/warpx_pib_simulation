@@ -151,16 +151,20 @@ Outputs are written under `outputs/`:
 
 ## Control UI
 
-In a separate terminal:
+Start the UI in the same Python environment as the simulation tools (so it can launch runs/visualization), e.g. on the laptop:
 
 ```bash
-python ui/app.py --control control/control.json --run-settings control/run_settings.json --host 127.0.0.1 --port 5000
+MAMBA_ROOT_PREFIX=$HOME/micromamba $HOME/.local/bin/micromamba run -n tst-warpx-cpu \
+  python ui/app.py --control control/control.json --run-settings control/run_settings.json --host 127.0.0.1 --port 5000
 ```
 
 Open `http://127.0.0.1:5000`.
 
-- **Live field control (runtime):** adjust electric/magnetic intensity scales. The UI writes `control/control.json`; the simulation reads it from callbacks and applies new intensities while running.
-- **Compute / launch settings (start-time):** optionally enable GPU acceleration (e.g. NVIDIA RTX 3060, CUDA), set device/backend hints. The UI writes `control/run_settings.json`; `scripts/run_sim.py` reads this file at launch (`--run-settings`, default) and applies it. GPU mode requires a WarpX/`pywarpx` build with the selected backend support and cannot be switched mid-run.
+- **Compute / launch settings (start-time):** optionally enable GPU acceleration (e.g. NVIDIA RTX 3060, CUDA), set device/backend hints. The UI writes `control/run_settings.json`; `scripts/run_sim.py` reads this file at launch (`--run-settings`, default). GPU mode requires a WarpX/`pywarpx` build with the selected backend support and cannot be switched mid-run.
+- **Live field control (runtime):** adjust electric/magnetic intensity scales and component multipliers. The UI writes `control/control.json`; the simulation can read it during a run and logs control state.
+- **Run simulation (and visualize):** the UI can start `scripts/run_sim.py` in the background with a selected config (e.g. `config/laptop_tuned.yaml`) and, after completion, automatically run `scripts/visualize.py` to generate plots. Run status/log tail and generated figures from `outputs/figures/` are shown in the UI. Full run logs are saved under `outputs/logs/ui_run_*.log`.
+
+You can still run the simulation and visualization manually from the terminal if preferred.
 
 ## Scheduled field changes
 
