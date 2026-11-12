@@ -18,3 +18,7 @@ outputs/logs/*
 *.swp
 .idea/
 .vscode/
+
+# WarpX runtime artifacts
+Backtrace.*
+warpx_used_inputs
