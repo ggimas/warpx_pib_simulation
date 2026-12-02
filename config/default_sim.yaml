@@ -1,7 +1,7 @@
-# Default configuration for tst_WarpX 3D PIC simulation
+# Default configuration for warpx_pib_simulation 3D PIC simulation
 
 simulation:
-  title: "tst_WarpX - 3D charged particles in E/B fields"
+  title: "warpx_pib_simulation - 3D charged particles in E/B fields"
   # Time stepping
   max_steps: 500
   # time_step_size: 1.0e-14  # optional; otherwise derived by solver/CFL

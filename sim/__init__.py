@@ -1,4 +1,4 @@
-"""Core simulation package for tst_WarpX."""
+"""Core simulation package for warpx_pib_simulation."""
 
 from .config import load_config
 from .field_controller import FieldController

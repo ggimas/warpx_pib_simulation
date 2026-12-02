@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Entry point to configure and run the tst_WarpX simulation.
+"""Entry point to configure and run the warpx_pib_simulation simulation.
 
 Performs runtime environment checks and adapts compute settings to the local
 machine (e.g. CPU laptop vs NVIDIA GPU desktop). Missing Python dependencies can

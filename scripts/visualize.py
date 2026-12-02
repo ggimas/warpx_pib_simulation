@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Post-processing visualizations for tst_WarpX WarpX diagnostics.
+"""Post-processing visualizations for warpx_pib_simulation WarpX diagnostics.
 
 Produces multiple aggregate field-intensity plots:
 - Line profiles of |E| and |B| along domain centerlines

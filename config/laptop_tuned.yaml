@@ -2,7 +2,7 @@
 # Demonstrates electrons in uniform crossed E/B with runtime-controllable scales.
 
 simulation:
-  title: "tst_WarpX - laptop-tuned crossed E/B example"
+  title: "warpx_pib_simulation - laptop-tuned crossed E/B example"
   max_steps: 120
   compute:
     use_gpu: false

@@ -1,4 +1,4 @@
-"""PICMI simulation definition for tst_WarpX.
+"""PICMI simulation definition for warpx_pib_simulation.
 
 This module builds a 3D finite-domain WarpX simulation with charged particles
 and applied E/B fields, with hooks for runtime field-intensity control.

@@ -1,4 +1,7 @@
-# tst_WarpX — WarpX Charged-Particle Simulation
+# warpx_pib_simulation — particle-in-a-box simulation with WarpX
+
+The `pib` in the name stands for **particle in a box**: charged particles
+confined to a finite 3D domain.
 
 This project is a learning and prototyping workspace for building a 3D
 particle-in-cell (PIC) simulation with the [WarpX](https://ecp-warpx.github.io/)

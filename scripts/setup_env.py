@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Initial environment setup for tst_WarpX.
+"""Initial environment setup for warpx_pib_simulation.
 
 Checks required dependencies and installs what is missing when possible.
 - Python packages in requirements.txt are installed via pip if missing.

@@ -11,7 +11,7 @@ import yaml
 
 
 DEFAULTS: Dict[str, Any] = {
-    "simulation": {"max_steps": 100, "title": "tst_WarpX"},
+    "simulation": {"max_steps": 100, "title": "warpx_pib_simulation"},
     "domain": {},
     "solver": {"type": "electromagnetic", "cfl": 0.99},
     "particles": [],
