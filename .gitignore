@@ -22,3 +22,9 @@ outputs/logs/*
 # WarpX runtime artifacts
 Backtrace.*
 warpx_used_inputs
+
+# Private project notes (local only)
+AGENTS.md
+SPEC.md
+docs/discussions/
+*.transcript.md
